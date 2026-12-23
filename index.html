@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NoTsuMi 日本單字練習</title>
+<meta name="apple-mobile-web-app-title" content="NoTsuMi">
+<meta name="claude:search" content="日文 JLPT N5 到 N1 單字字卡網頁。可隨機抽卡、翻面看讀音與中文、聽發音、標記熟悉度，也能匯入自己的單字。">
+<style>
+:root{color-scheme:light;--bg:#e8eef3;--card:#fff;--ink:#17324d;--mute:#5b7083;--red:#c92f45;--green:#1f7a5a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1b28;--card:#1b2c3f;--ink:#e8f0f7;--mute:#9db0c2;--red:#ff7a8a;--green:#63cfa6}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1b28;--card:#1b2c3f;--ink:#e8f0f7;--mute:#9db0c2;--red:#ff7a8a;--green:#63cfa6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{font-size:1.3rem;margin:.5rem 0}
+p{color:var(--mute);margin:.4rem 0}
+button,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--mute);border-radius:.5rem;padding:.5rem .8rem}
+button{cursor:pointer}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin:.7rem 0}
+.row>*{flex:1}
+#card{width:100%;min-height:17rem;border:0;border-top:6px solid var(--red);perspective:60rem;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.4rem;overflow-wrap:anywhere}
+.big{font:700 2.8rem/1.3 "Noto Serif JP",serif}
+.kana{font-size:1.4rem;color:var(--red)}
+.flip{animation:f .3s}
+@keyframes f{from{transform:rotateY(70deg)}}
+@media(prefers-reduced-motion:reduce){.flip{animation:none}}
+#yes{border-color:var(--green);color:var(--green)}
+#no{border-color:var(--red);color:var(--red)}
+textarea{width:100%;min-height:6rem}
+details{margin-top:1rem}
+</style>
+</head>
+<body>
+<main>
+<h1>NoTsuMi 日本單字練習</h1>
+<div class="row"><select id="level" aria-label="JLPT 級別"><option value="n5">N5（入門）</option><option value="n4" selected>N4（初級）</option><option value="n3">N3（中級）</option><option value="n2">N2（中高級）</option><option value="n1">N1（高級）</option></select></div>
+<p id="stat"></p>
+<div class="row">
+<select id="mode" aria-label="出題方向"><option value="ja">日文 → 中文</option><option value="zh">中文 → 日文</option></select>
+<select id="range" aria-label="抽卡範圍"><option value="all">全部單字</option><option value="weak">只練不熟的</option><option value="mine">我新增的</option></select>
+</div>
+<button id="card"></button>
+<div class="row"><button id="say">聽發音</button><button id="skip">跳過</button></div>
+<div class="row"><button id="no">還不熟</button><button id="yes">記得了</button></div>
+<details><summary>新增單字</summary>
+<p>一行一個：日文,假名,中文。也可直接貼上試算表的三欄。</p>
+<textarea id="input" lang="ja" placeholder="紅葉,もみじ,楓葉"></textarea>
+<div class="row"><button id="add">加入單字</button><button id="clear">刪除我新增的</button></div>
+<p id="msg" role="status"></p>
+</details>
+</main>
+<script>
+const n4=`会議,かいぎ,會議|経験,けいけん,經驗|説明,せつめい,說明|準備,じゅんび,準備|予約,よやく,預約|予定,よてい,預定、行程|約束,やくそく,約定|相談,そうだん,商量|連絡,れんらく,聯絡|案内,あんない,導覽、引導|紹介,しょうかい,介紹|招待,しょうたい,招待|遠慮,えんりょ,客氣、迴避|心配,しんぱい,擔心|安心,あんしん,安心|安全,あんぜん,安全|危険,きけん,危險|必要,ひつよう,必要|大切,たいせつ,重要、珍惜|丁寧,ていねい,有禮、仔細|親切,しんせつ,親切|熱心,ねっしん,熱心|特別,とくべつ,特別|十分,じゅうぶん,足夠|無理,むり,勉強、辦不到|残念,ざんねん,可惜|複雑,ふくざつ,複雜|簡単,かんたん,簡單|盛ん,さかん,興盛|急,きゅう,突然、緊急|趣味,しゅみ,興趣|興味,きょうみ,興趣、關注|習慣,しゅうかん,習慣|文化,ぶんか,文化|歴史,れきし,歷史|地理,ちり,地理|経済,けいざい,經濟|政治,せいじ,政治|法律,ほうりつ,法律|社会,しゃかい,社會|世界,せかい,世界|空港,くうこう,機場|港,みなと,港口|郊外,こうがい,郊外|田舎,いなか,鄉下|景色,けしき,景色|地震,じしん,地震|台風,たいふう,颱風|火事,かじ,火災|事故,じこ,事故|故障,こしょう,故障|怪我,けが,受傷|熱,ねつ,發燒、熱|お見舞い,おみまい,探病|お土産,おみやげ,伴手禮|贈り物,おくりもの,禮物|品物,しなもの,物品|値段,ねだん,價格|会場,かいじょう,會場|受付,うけつけ,櫃台|番組,ばんぐみ,節目|小説,しょうせつ,小說|試合,しあい,比賽|都合,つごう,方便與否|具合,ぐあい,狀況、身體狀態|場合,ばあい,情況|理由,りゆう,理由|原因,げんいん,原因|意見,いけん,意見|返事,へんじ,回覆|集める,あつめる,收集|集まる,あつまる,聚集|調べる,しらべる,查詢、調查|比べる,くらべる,比較|決める,きめる,決定|決まる,きまる,被決定|始める,はじめる,開始（他動）|続ける,つづける,持續|届ける,とどける,送達|届く,とどく,送到|迎える,むかえる,迎接|送る,おくる,寄送、送行|選ぶ,えらぶ,選擇|運ぶ,はこぶ,搬運|拾う,ひろう,撿|捨てる,すてる,丟棄|片付ける,かたづける,整理|手伝う,てつだう,幫忙|間に合う,まにあう,來得及|乗り換える,のりかえる,轉乘|引っ越す,ひっこす,搬家|似る,にる,相似|慣れる,なれる,習慣於|壊れる,こわれる,壞掉|壊す,こわす,弄壞|直す,なおす,修理、訂正|治る,なおる,痊癒|驚く,おどろく,驚訝|喜ぶ,よろこぶ,高興|怒る,おこる,生氣|叱る,しかる,責罵|褒める,ほめる,稱讚|謝る,あやまる,道歉|踏む,ふむ,踩|盗む,ぬすむ,偷|増える,ふえる,增加|減る,へる,減少|珍しい,めずらしい,稀奇|恥ずかしい,はずかしい,害羞|厳しい,きびしい,嚴格|優しい,やさしい,溫柔|正しい,ただしい,正確|細かい,こまかい,細微|深い,ふかい,深|浅い,あさい,淺|苦い,にがい,苦|眠い,ねむい,想睡`;
+const n5=`私,わたし,我|先生,せんせい,老師|学生,がくせい,學生|学校,がっこう,學校|友達,ともだち,朋友|家族,かぞく,家人|家,いえ,家|部屋,へや,房間|机,つくえ,書桌|椅子,いす,椅子|本,ほん,書|辞書,じしょ,字典|新聞,しんぶん,報紙|手紙,てがみ,信|電話,でんわ,電話|電車,でんしゃ,電車|車,くるま,汽車|自転車,じてんしゃ,腳踏車|駅,えき,車站|病院,びょういん,醫院|銀行,ぎんこう,銀行|水,みず,水|お茶,おちゃ,茶|ご飯,ごはん,飯|肉,にく,肉|魚,さかな,魚|野菜,やさい,蔬菜|果物,くだもの,水果|猫,ねこ,貓|犬,いぬ,狗|天気,てんき,天氣|雨,あめ,雨|今日,きょう,今天|明日,あした,明天|昨日,きのう,昨天|食べる,たべる,吃|飲む,のむ,喝|見る,みる,看|聞く,きく,聽、問|読む,よむ,讀|書く,かく,寫|話す,はなす,說|行く,いく,去|来る,くる,來|帰る,かえる,回家|寝る,ねる,睡覺|起きる,おきる,起床|買う,かう,買|大きい,おおきい,大|小さい,ちいさい,小|新しい,あたらしい,新|古い,ふるい,舊|高い,たかい,高、貴|安い,やすい,便宜|暑い,あつい,炎熱|寒い,さむい,寒冷|元気,げんき,有精神|静か,しずか,安靜`;
+const n3=`環境,かんきょう,環境|影響,えいきょう,影響|関係,かんけい,關係|状態,じょうたい,狀態|情報,じょうほう,資訊|技術,ぎじゅつ,技術|政府,せいふ,政府|制度,せいど,制度|目標,もくひょう,目標|結果,けっか,結果|方法,ほうほう,方法|機会,きかい,機會|態度,たいど,態度|性格,せいかく,性格|人口,じんこう,人口|資源,しげん,資源|募集,ぼしゅう,招募|応募,おうぼ,應徵|締め切り,しめきり,截止日期|残業,ざんぎょう,加班|給料,きゅうりょう,薪水|節約,せつやく,節省|渋滞,じゅうたい,塞車|我慢,がまん,忍耐|感謝,かんしゃ,感謝|尊敬,そんけい,尊敬|期待,きたい,期待|想像,そうぞう,想像|確認,かくにん,確認|増加,ぞうか,增加|認める,みとめる,承認|求める,もとめる,尋求|与える,あたえる,給予|防ぐ,ふせぐ,防止|含む,ふくむ,包含|届け出る,とどけでる,申報|諦める,あきらめる,放棄|疑う,うたがう,懷疑|頼る,たよる,依賴|悩む,なやむ,煩惱|詳しい,くわしい,詳細|激しい,はげしい,激烈|懐かしい,なつかしい,懷念|貴重,きちょう,貴重|正確,せいかく,正確`;
+const n2=`需要,じゅよう,需求|供給,きょうきゅう,供給|景気,けいき,景氣|貿易,ぼうえき,貿易|契約,けいやく,契約|見積もり,みつもり,估價|手続き,てつづき,手續|矛盾,むじゅん,矛盾|傾向,けいこう,傾向|格差,かくさ,差距|削減,さくげん,削減|普及,ふきゅう,普及|維持,いじ,維持|改善,かいぜん,改善|把握,はあく,掌握|妥当,だとう,妥當|曖昧,あいまい,含糊|柔軟,じゅうなん,靈活|深刻,しんこく,嚴重|慎重,しんちょう,慎重|促す,うながす,催促、促進|補う,おぎなう,彌補|省く,はぶく,省略|率いる,ひきいる,率領|占める,しめる,佔|陥る,おちいる,陷入|偏る,かたよる,偏頗|滞る,とどこおる,停滯|催す,もよおす,舉辦|培う,つちかう,培養|著しい,いちじるしい,顯著|紛らわしい,まぎらわしい,容易混淆|頼もしい,たのもしい,可靠|速やか,すみやか,迅速|手頃,てごろ,價格合適`;
+const n1=`概念,がいねん,概念|趣旨,しゅし,宗旨|是正,ぜせい,糾正|示唆,しさ,暗示、啟示|懸念,けねん,擔憂|齟齬,そご,分歧|忖度,そんたく,揣測上意|軋轢,あつれき,摩擦、衝突|措置,そち,措施|抜粋,ばっすい,摘錄|斡旋,あっせん,居中介紹|払拭,ふっしょく,消除|覆す,くつがえす,推翻|携わる,たずさわる,從事|赴く,おもむく,前往|唆す,そそのかす,唆使|嘲る,あざける,嘲笑|滞納,たいのう,滯納|顕著,けんちょ,顯著|緻密,ちみつ,細緻|杜撰,ずさん,草率|脆弱,ぜいじゃく,脆弱|寛容,かんよう,寬容|漠然,ばくぜん,籠統|煩わしい,わずらわしい,麻煩|甚だしい,はなはだしい,非常、過分|潔い,いさぎよい,乾脆果斷|拙い,つたない,拙劣|蔑ろ,ないがしろ,輕忽|円滑,えんかつ,順利|促進,そくしん,促進|踏襲,とうしゅう,沿襲|網羅,もうら,網羅|逸脱,いつだつ,偏離|凌駕,りょうが,超越`;
+const levels={n5,n4,n3,n2,n1},parse=t=>t.split("|").map(s=>s.split(","));
+let base=parse(n4);
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let mine=load("n4mine",[]),score=load("n4score",{}),cur=null,back=false;
+function pool(){
+  const r=$("range").value,all=base.concat(mine);
+  return r=="mine"?mine:r=="weak"?all.filter(w=>score[w[0]]===0):all;
+}
+function draw(){
+  const card=$("card");card.textContent="";
+  card.classList.remove("flip");void card.offsetWidth;card.classList.add("flip");
+  const add=(t,c,l)=>{const e=document.createElement("span");e.textContent=t;e.className=c;e.lang=l;card.append(e)};
+  if(!cur)add("這個範圍目前沒有單字","","zh-Hant");
+  else{
+    const zh=$("mode").value=="zh";
+    if(!back){add(cur[zh?2:0],"big",zh?"zh-Hant":"ja");add("點一下翻面","","zh-Hant")}
+    else{add(cur[0],"big","ja");add(cur[1],"kana","ja");add(cur[2],"","zh-Hant")}
+  }
+  const v=base.concat(mine).map(w=>score[w[0]]);
+  $("stat").textContent=`共 ${base.length+mine.length} 字，記得 ${v.filter(x=>x).length}，不熟 ${v.filter(x=>x===0).length}`;
+}
+function next(){
+  let p=pool();if(p.length>1)p=p.filter(w=>w!==cur);
+  const weight=w=>score[w[0]]===0?4:score[w[0]]?.3:1;
+  let n=Math.random()*p.reduce((s,w)=>s+weight(w),0);
+  cur=p.find(w=>(n-=weight(w))<0)||null;back=false;draw();
+}
+function mark(v){if(cur){score[cur[0]]=v;save("n4score",score);next()}}
+$("card").onclick=()=>{if(cur){back=!back;draw()}};
+$("skip").onclick=next;
+$("yes").onclick=()=>mark(1);
+$("no").onclick=()=>mark(0);
+$("mode").onchange=$("range").onchange=next;
+$("level").onchange=()=>{base=parse(levels[$("level").value]);save("n4level",$("level").value);next()};
+const saved=load("n4level","n4");if(levels[saved]){$("level").value=saved;base=parse(levels[saved])}
+$("say").onclick=()=>{
+  if(!cur||!window.speechSynthesis)return;
+  const u=new SpeechSynthesisUtterance(cur[1]);u.lang="ja-JP";u.rate=.85;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+};
+$("add").onclick=()=>{
+  const rows=$("input").value.split("\n").map(l=>l.split(/[,，\t]/).map(x=>x.trim())).filter(a=>a.length>2&&a[0]&&a[1]&&a[2]);
+  if(!rows.length){$("msg").textContent="沒有讀到單字，請用「日文,假名,中文」的格式。";return}
+  const have=new Set(base.concat(mine).map(w=>w[0]));
+  let n=0;
+  rows.forEach(a=>{if(!have.has(a[0])){mine.push([a[0],a[1],a.slice(2).join("、")]);have.add(a[0]);n++}});
+  save("n4mine",mine);$("input").value="";$("msg").textContent=`已加入 ${n} 個單字`;next();
+};
+let armed=false;
+$("clear").onclick=()=>{
+  if(!armed){armed=true;$("clear").textContent="再按一次確認刪除";return}
+  mine=[];save("n4mine",mine);armed=false;$("clear").textContent="刪除我新增的";next();
+};
+next();
+</script>
+</body>
+</html>
