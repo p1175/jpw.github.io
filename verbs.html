@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NoZoMi 動詞變化練習</title>
+<style>
+:root{color-scheme:light;--bg:#e8eef3;--card:#fff;--ink:#17324d;--mute:#5b7083;--red:#c92f45;--green:#1f7a5a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1b28;--card:#1b2c3f;--ink:#e8f0f7;--mute:#9db0c2;--red:#ff7a8a;--green:#63cfa6}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{font-size:1.3rem;margin:.5rem 0}
+button,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--mute);border-radius:.5rem;padding:.5rem .7rem}
+.row{display:flex;gap:.5rem;margin:.7rem 0}
+.row>*{flex:1;min-width:0}
+#card{width:100%;min-height:15rem;border:0;border-top:6px solid var(--red)}
+.q{display:block;font:700 2.3rem/1.4 "Noto Serif JP",serif}
+.a{display:block;color:var(--red);font-size:1.4rem}
+#opts{display:grid;gap:.5rem;margin:.7rem 0}
+#opts .ok{border:3px solid var(--green)}
+#opts .ng{border:3px solid var(--red)}
+table{width:100%;border-collapse:collapse}
+td{border-bottom:1px solid var(--mute);padding:.35rem .2rem}
+nav{display:flex;gap:.5rem}
+nav a{flex:1;text-align:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--mute);border-radius:.5rem;padding:.5rem}
+nav a[aria-current]{border:2px solid var(--red);font-weight:700}
+details{margin-top:1rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>NoZoMi 動詞變化練習</h1>
+<nav><a href="index.html">單字</a><a href="numbers.html">數字</a><a href="verbs.html" aria-current="page">動詞</a></nav>
+<div class="row"><select id="view" aria-label="練習方式"><option value="card">隨機卡片</option><option value="quiz">四選一</option><option value="table">變化表</option></select><select id="group" aria-label="活用分類"></select></div>
+<div class="row"><select id="type" aria-label="動詞類型"><option value="">全部動詞</option><option>五段</option><option>一段</option><option>不規則</option></select><select id="verb" aria-label="選擇動詞"></select><select id="kana" aria-label="列表顯示方式"><option value="hide">按鈕揭示</option><option value="show">直接顯示</option></select></div>
+<div id="play"><button id="card"></button><div id="opts"></div><div class="row"><button id="say">聽答案</button><button id="next">下一題</button></div><p id="stat"></p></div>
+<table id="table"></table>
+<details><summary>文體層次與口語用法</summary>
+<p><b>常體</b>：辭書形、ない形、た形、なかった形。用於朋友、家人、平輩，以及新聞和文章內文。</p>
+<p><b>丁寧體</b>：ます系列。用於初次見面、職場日常與一般禮貌對話。</p>
+<p><b>敬語</b>：對長輩、上司、客戶。抬高對方用尊敬語（お＋ます形詞幹＋になる；食べる→召し上がる），放低自己用謙讓語（お＋ます形詞幹＋する；食べる→いただく）。</p>
+<p><b>ら抜き言葉</b>：口語常把「食べられる」說成「食べれる」。正式場合建議保留「ら」。</p>
+<p><b>使役受身</b>：五段動詞口語多用短形（書かされる）；す結尾的動詞不縮短（話させられる）。</p>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const V="書く,かく,寫,5|行く,いく,去,5|泳ぐ,およぐ,游泳,5|話す,はなす,說,5|待つ,まつ,等,5|死ぬ,しぬ,死,5|遊ぶ,あそぶ,玩,5|飲む,のむ,喝,5|読む,よむ,讀,5|帰る,かえる,回家,5|買う,かう,買,5|聞く,きく,聽、問,5|食べる,たべる,吃,1|見る,みる,看,1|起きる,おきる,起床,1|寝る,ねる,睡,1|教える,おしえる,教,1|覚える,おぼえる,記住,1|開ける,あける,打開,1|する,する,做,3|勉強する,べんきょうする,學習,3|来る,くる,來,3".split("|").map(s=>s.split(","));
+const F=[["辭書形","現在／未來肯定（常體）",0],["ます形","現在肯定（丁寧）",1],["ません形","現在否定（丁寧）",1],["ました形","過去肯定（丁寧）",1],["ませんでした形","過去否定（丁寧）",1],["ない形","現在／未來否定",0],["た形","過去、完成",0],["なかった形","過去否定",0],["て形","接續、請求、進行",0],["可能形","能夠、會",2],["受身形","被……",2],["使役形","讓、叫人做",2],["使役受身形","被迫做",2],["意向形","一起……吧、打算",2],["命令形","強硬命令",2],["禁止形","不准……",2],["ば形","只要……就",3],["たら形","如果、……之後",3]];
+const groups=["全部活用","基礎活用","禮貌體","語態與語氣","假定形"];
+const G={う:"わいえおっ",く:"かきけこい",ぐ:"がぎげごい",す:"さしせそし",つ:"たちてとっ",ぬ:"なにねのん",ぶ:"ばびべぼん",む:"まみめもん",る:"らりれろっ"};
+function conj(w,t){
+  let s=w.slice(0,-1),i,neg,ta,te,r;
+  if(t=="5"){
+    const u=w.slice(-1),[a,ii,e,o,on]=G[u];
+    const o2=/(行く|いく)$/.test(w)?"っ":on,d="ぐぬぶむ".includes(u)?"で":"て";
+    te=s+o2+d;i=s+ii;neg=s+a+"ない";
+    r=[s+e+"る",s+a+"れる",s+a+"せる",s+a+(u=="す"?"せられる":"される"),s+o+"う",s+e,s+e+"ば"];
+  }else if(t=="1"){
+    te=s+"て";i=s;neg=s+"ない";
+    r=["られる","られる","させる","させられる","よう","ろ","れば"].map(x=>s+x);
+  }else if(w.endsWith("する")){
+    const p=w.slice(0,-2);te=p+"して";i=p+"し";neg=p+"しない";
+    r=["できる","される","させる","させられる","しよう","しろ","すれば"].map(x=>p+x);
+  }else{
+    te="きて";i="き";neg="こない";
+    r=["こられる","こられる","こさせる","こさせられる","こよう","こい","くれば"];
+  }
+  ta=te.slice(0,-1)+(te.endsWith("で")?"だ":"た");
+  return[w,i+"ます",i+"ません",i+"ました",i+"ませんでした",neg,ta,neg.slice(0,-1)+"かった",te,...r.slice(0,6),w+"な",r[6],ta+"ら"];
+}
+function forms(v){
+  const kana=conj(v[1],v[3]);
+  return kana.map(k=>[v[0]=="来る"?"来"+k.slice(1):v[3]=="3"?k.replace(/^べんきょう/,"勉強"):conj(v[0],v[3])[kana.indexOf(k)],k]);
+}
+const typeName={5:"五段",1:"一段",3:"不規則"};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;e.className=cls||"";return e};
+const full=x=>x[0]==x[1]?x[0]:`${x[0]}（${x[1]}）`;
+let q,open=false,total=0,right=0;
+groups.forEach((g,i)=>$("group").add(new Option(g,i)));
+V.forEach((v,i)=>$("verb").add(new Option(v[0],i)));
+function speak(t){
+  if(!window.speechSynthesis)return;
+  const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=.85;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function show(){
+  const v=q.v;
+  $("card").replaceChildren(el("span",full(v),"q"),el("span",`${typeName[v[3]]}・${v[2]}`),el("span",`請變成「${F[q.f][0]}」`),el("span",open?full(q.all[q.f]):"？","a"),el("span",open?F[q.f][1]:""));
+}
+function next(){
+  const g=+$("group").value,t=$("type").value;
+  const v=pick(V.filter(v=>!t||typeName[v[3]]==t));
+  const ids=F.map((f,i)=>i).filter(i=>i&&(!g||(g==1?[1,5,6,7,8].includes(i):g==2?i<5:g==3?F[i][2]==2:F[i][2]==3)));
+  let f;do f=pick(ids);while(q&&ids.length>1&&q.f==f&&q.v==v);
+  q={v,f,all:forms(v)};open=false;show();
+  const box=$("opts");box.replaceChildren();box.hidden=$("view").value!="quiz";
+  if(box.hidden)return;
+  const ans=full(q.all[f]);
+  const others=[...new Set(q.all.map(full))].filter(x=>x!=ans).sort(()=>Math.random()-.5).slice(0,3);
+  [ans,...others].sort(()=>Math.random()-.5).forEach(x=>{
+    const b=el("button",x);
+    b.onclick=()=>{
+      if(open)return;
+      open=true;total++;
+      if(x==ans)right++;else b.className="ng";
+      for(const o of box.children)if(o.textContent==ans)o.className="ok";
+      $("stat").textContent=`答對 ${right}／${total}`;show();
+    };
+    box.append(b);
+  });
+}
+function table(){
+  const all=forms(V[$("verb").value]);
+  $("table").replaceChildren(...F.map((f,i)=>{
+    const tr=el("tr",""),name=el("td",f[0]),ans=el("td",""),s=el("td",""),play=el("button","聽");
+    if($("kana").value=="show")ans.textContent=full(all[i]);
+    else{const b=el("button","看答案");b.onclick=()=>b.textContent=full(all[i]);ans.append(b)}
+    play.onclick=()=>speak(all[i][1]);s.append(play);tr.append(name,ans,s);return tr;
+  }));
+}
+function refresh(){
+  const t=$("view").value=="table";
+  $("play").hidden=$("group").hidden=$("type").hidden=t;
+  $("table").hidden=$("verb").hidden=$("kana").hidden=!t;
+  if(t)table();else{$("stat").textContent="";total=right=0;next()}
+}
+$("view").onchange=$("group").onchange=$("type").onchange=refresh;
+$("verb").onchange=$("kana").onchange=table;
+$("card").onclick=()=>{if($("view").value=="card"){open=!open;show()}};
+$("next").onclick=next;
+$("say").onclick=()=>speak(q.all[q.f][1]);
+refresh();
+</script>
+</body>
+</html>
