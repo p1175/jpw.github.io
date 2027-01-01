@@ -37,6 +37,9 @@ nav{display:flex;gap:.5rem}nav a{flex:1;text-align:center;text-decoration:none;c
 #opts.two{grid-template-columns:1fr 1fr}
 #opts .sel{border:3px solid var(--ink)}
 #answer{font:inherit;width:100%;padding:.6rem;border-radius:.5rem;border:1px solid var(--mute);background:var(--card);color:var(--ink)}
+#editBox input{font:inherit;width:100%;margin:.3rem 0;padding:.5rem;border-radius:.5rem;border:1px solid var(--mute);background:var(--card);color:var(--ink)}
+.sen{margin-top:.8rem;font-size:1.15rem;padding:0 .5rem}
+.sen,.sentr{color:var(--green)}
 </style>
 </head>
 <body>
@@ -54,14 +57,16 @@ nav{display:flex;gap:.5rem}nav a{flex:1;text-align:center;text-decoration:none;c
 <div id="opts" hidden></div>
 <div class="row"><button id="say">聽發音</button><button id="skip">跳過</button></div>
 <div class="row"><button id="no">還不熟</button><button id="yes">記得了</button></div>
+<div class="row"><button id="edit">修改這張卡</button></div>
+<div id="editBox" hidden><input id="eW" lang="ja" aria-label="日文" placeholder="日文"><input id="eK" lang="ja" aria-label="假名" placeholder="假名"><input id="eM" aria-label="中文" placeholder="中文"><input id="eS" lang="ja" aria-label="造句" placeholder="造句"><input id="eC" aria-label="造句中文" placeholder="造句中文"><div class="row"><button id="eSave">儲存修改</button><button id="eUndo">還原原始內容</button><button id="eCancel">取消</button></div><p id="eMsg" role="status"></p></div>
 <details><summary>日本語 1–50 課：匯入與匯出</summary>
-<p>一行一個：課次,日文,假名,中文（可從試算表直接貼上四欄）。匯入的單字只存在這個瀏覽器；放在同資料夾的 minna.csv 則每台裝置都讀得到。</p>
-<textarea id="mnnText" lang="ja" placeholder="1,会社員,かいしゃいん,公司職員"></textarea>
-<div class="row"><button id="mnnAdd">匯入單字</button><button id="mnnOut">匯出 CSV</button></div>
+<p>一行一個：課次,日文,假名,中文,造句,造句中文（後兩欄可省略；可從試算表直接貼上）。匯入的單字只存在這個瀏覽器；放在同資料夾的 minna.csv 則每台裝置都讀得到。</p>
+<textarea id="mnnText" lang="ja" placeholder="1,私,わたし,我,私は日本語を勉強しています。,我正在學日語。"></textarea>
+<div class="row"><button id="mnnAdd">匯入單字</button><button id="mnnOut">匯出 CSV</button><button id="mnnClear">清除匯入資料</button></div>
 <p id="mnnMsg" role="status"></p>
 </details>
 <details><summary>新增單字</summary>
-<p>一行一個：日文,假名,中文。也可直接貼上試算表的三欄。</p>
+<p>一行一個：日文,假名,中文,造句,造句中文（後兩欄可省略）。</p>
 <textarea id="input" lang="ja" placeholder="紅葉,もみじ,楓葉"></textarea>
 <div class="row"><button id="add">加入單字</button><button id="clear">刪除我新增的</button></div>
 <p id="msg" role="status"></p>
@@ -109,7 +114,7 @@ function draw(){
   else{
     const zh=$("mode").value=="zh";
     if(!back){add(cur[zh?2:0],"big",zh?"zh-Hant":"ja");add("點一下翻面","","zh-Hant")}
-    else{add(cur[0],"big","ja");add(cur[1],"kana","ja");add(cur[2],"","zh-Hant")}
+    else{add(cur[0],"big","ja");add(cur[1],"kana","ja");add(cur[2],"","zh-Hant");if(cur[3])add(cur[3],"sen","ja");if(cur[4])add(cur[4],"sentr","zh-Hant")}
   }
   const v=base.concat(mine).map(w=>score[w[0]]);
   $("stat").textContent=`共 ${base.length+mine.length} 字，待複習 ${base.concat(mine).filter(isDue).length}，記得 ${v.filter(x=>x).length}，不熟 ${v.filter(x=>x===0).length}`;
@@ -124,7 +129,8 @@ function next(){
 function mark(v){if(cur){rate(cur,v);next()}}
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 function choices(){
-  const box=$("opts"),md=m();box.replaceChildren();
+  const box=$("opts"),md=m();
+  editing=null;$("editBox").hidden=true;$("edit").hidden=!cur||md=="match"||md=="race";box.replaceChildren();
   box.className=md=="match"?"two":"";
   box.hidden=!(listening()||md=="race"||md=="match")||!cur;
   $("typeBox").hidden=md!="type"||!cur;
@@ -199,11 +205,11 @@ function speak(){
 }
 $("say").onclick=speak;
 $("add").onclick=()=>{
-  const rows=$("input").value.split("\n").map(l=>l.split(/[,，\t]/).map(x=>x.trim())).filter(a=>a.length>2&&a[0]&&a[1]&&a[2]);
+  const rows=$("input").value.split(/\r?\n/).map(cells).filter(a=>a.length>2&&a[0]&&a[1]&&a[2]);
   if(!rows.length){$("msg").textContent="沒有讀到單字，請用「日文,假名,中文」的格式。";return}
   const have=new Set(base.concat(mine).map(w=>w[0]));
   let n=0;
-  rows.forEach(a=>{if(!have.has(a[0])){mine.push([a[0],a[1],a.slice(2).join("、")]);have.add(a[0]);n++}});
+  rows.forEach(a=>{if(!have.has(a[0])){mine.push([a[0],a[1],a[2],a[3]||"",a[4]||""]);have.add(a[0]);n++}});
   save("n4mine",mine);$("input").value="";$("msg").textContent=`已加入 ${n} 個單字`;next();
 };
 let armed=false;
@@ -213,15 +219,69 @@ $("clear").onclick=()=>{
 };
 $("lesson").onchange=()=>{pick($("lesson").value||"n4");setBase();save("n4level",lv);reset()};
 $("mnnOut").onclick=()=>{
-  const rows=[...new Map(fileRows.concat(own).map(r=>[r[0]+r[1],r])).values()].sort((a,b)=>a[0]-b[0]);
+  const rows=[...new Map(fileRows.concat(own).map(r=>[r[0]+r[1],r])).values()].map(r=>fixes[r[1]]?[r[0],...merge(fixes[r[1]],r.slice(1))]:r).sort((a,b)=>a[0]-b[0]);
   if(!rows.length){$("mnnMsg").textContent="目前沒有可匯出的課次單字。";return}
-  const csv="\ufeff# 課次,日文,假名,中文\n"+rows.map(r=>r.map(x=>String(x).replace(/[,，]/g,"、")).join(",")).join("\n")+"\n";
+  const csv="\ufeff# 課次,日文,假名,中文,造句,造句中文\n"+rows.map(r=>r.map(x=>/[",]/.test(x)?`"${String(x).replace(/"/g,'""')}"`:x).join(",")).join("\n")+"\n";
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="minna.csv";
   document.body.append(a);a.click();a.remove();$("mnnMsg").textContent=`已匯出 ${rows.length} 個單字`;
 };
+let editing=null;
+function moveRecord(from,to){
+  if(from==to)return;
+  for(const [o,k] of [[score,"n4score"],[srs,"n4srs"]]){if(from in o){o[to]=o[from];delete o[from]}save(k,o)}
+}
+function refreshCard(w){
+  setBase();cur=base.concat(mine).find(x=>x[0]==w)||cur;back=false;draw();choices();
+}
+$("edit").onclick=()=>{
+  if(!cur)return;
+  editing=cur;$("eW").value=cur[0];$("eK").value=cur[1];$("eM").value=cur[2];$("eS").value=cur[3]||"";$("eC").value=cur[4]||"";$("eMsg").textContent="";$("editBox").hidden=false;
+};
+$("eCancel").onclick=()=>{editing=null;$("editBox").hidden=true};
+$("eSave").onclick=()=>{
+  if(!editing)return;
+  const n=["eW","eK","eM","eS","eC"].map(i=>$(i).value.trim().replace(/\|/g,""));
+  if(n.slice(0,3).some(x=>!x)){$("eMsg").textContent="日文、假名、中文要填寫。";return}
+  const i=mine.indexOf(editing);
+  if(i>=0){mine[i]=n;save("n4mine",mine)}
+  else{fixes[editing.orig||editing[0]]=n;save("n4fix",fixes)}
+  moveRecord(editing[0],n[0]);refreshCard(n[0]);
+};
+$("eUndo").onclick=()=>{
+  if(!editing)return;
+  const orig=editing.orig||editing[0];
+  if(mine.includes(editing)||!fixes[orig]){$("eMsg").textContent="這張卡沒有可還原的修改。";return}
+  delete fixes[orig];save("n4fix",fixes);moveRecord(editing[0],orig);refreshCard(orig);
+};
+let wipe=false;
+$("mnnClear").onclick=()=>{
+  if(!wipe){wipe=true;$("mnnClear").textContent="再按一次確認清除";return}
+  own.forEach(r=>delete fixes[r[1]]);own=[];save("n4mnn",own);save("n4fix",fixes);
+  wipe=false;$("mnnClear").textContent="清除匯入資料";
+  $("mnnMsg").textContent=fileRows.length?`已清除瀏覽器裡的匯入資料；minna.csv 仍有 ${fileRows.length} 筆`:"已清除匯入資料，可以重新匯入了";
+  setBase();reset();
+};
 let fileRows=[],own=load("n4mnn",[]);
-const parseRows=t=>t.split("\n").filter(l=>!l.startsWith("#")).map(l=>l.split(/[,，\t]/).map(x=>x.trim())).filter(a=>a.length>3&&a[1]&&a[2]&&a[3]).map(a=>[parseInt(a[0].replace(/\D/g,"")),a[1],a[2],a.slice(3).join("、")]).filter(a=>a[0]>=1&&a[0]<=50);
+function cells(l){
+  const d=l.includes("\t")?"\t":l.includes(",")?",":"，";
+  const out=[""];let q=false;
+  for(let i=0;i<l.length;i++){
+    const c=l[i];
+    if(q){if(c=='"'){if(l[i+1]=='"'){out[out.length-1]+='"';i++}else q=false}else out[out.length-1]+=c}
+    else if(c=='"'&&!out[out.length-1].trim())q=true;
+    else if(c==d)out.push("");
+    else out[out.length-1]+=c;
+  }
+  return out.map(x=>x.trim());
+}
+const parseRows=t=>t.split(/\r?\n/).filter(l=>!l.startsWith("#")).map(cells).filter(a=>a.length>3&&a[1]&&a[2]&&a[3]).map(a=>[parseInt(a[0].replace(/\D/g,"")),a[1],a[2],a[3],a[4]||"",a[5]||""]).filter(a=>a[0]>=1&&a[0]<=50);
+const fixes=load("n4fix",{});
+const merge=(f,w)=>[0,1,2,3,4].map(i=>f[i]??w[i]??"");
+const applyFix=l=>l.map(w=>fixes[w[0]]?Object.assign(merge(fixes[w[0]],w),{orig:w[0]}):w);
 function setBase(){
+  rawBase();base=applyFix(base);
+}
+function rawBase(){
   const v=lv;
   if(v[0]!="L"){base=parse(levels[v]);return}
   const [a,b]=v.slice(1).split("-").map(Number);
