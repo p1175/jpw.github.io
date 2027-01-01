@@ -29,20 +29,37 @@ button{cursor:pointer}
 #no{border-color:var(--red);color:var(--red)}
 textarea{width:100%;min-height:6rem}
 details{margin-top:1rem}
+nav{display:flex;gap:.5rem}nav a{flex:1;text-align:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--mute);border-radius:.5rem;padding:.5rem}nav a[aria-current]{border:2px solid var(--red);font-weight:700}
+#opts{display:grid;gap:.5rem;margin:.7rem 0}
+#opts .ok{border:3px solid var(--green)}
+#opts .ng{border:3px solid var(--red)}
+[hidden]{display:none!important}
+#opts.two{grid-template-columns:1fr 1fr}
+#opts .sel{border:3px solid var(--ink)}
+#answer{font:inherit;width:100%;padding:.6rem;border-radius:.5rem;border:1px solid var(--mute);background:var(--card);color:var(--ink)}
 </style>
 </head>
 <body>
 <main>
 <h1>NoTsuMi 日本單字練習</h1>
-<div class="row"><select id="level" aria-label="JLPT 級別"><option value="n5">N5（入門）</option><option value="n4" selected>N4（初級）</option><option value="n3">N3（中級）</option><option value="n2">N2（中高級）</option><option value="n1">N1（高級）</option></select></div>
+<nav><a href="index.html" aria-current="page">單字</a><a href="numbers.html">數字</a><a href="verbs.html">動詞</a></nav>
+<div class="row"><select id="level" aria-label="JLPT 級別"><option value="">JLPT 級別</option><option value="n5">N5（入門）</option><option value="n4" selected>N4（初級）</option><option value="n3">N3（中級）</option><option value="n2">N2（中高級）</option><option value="n1">N1（高級）</option><option value="mix">N1–N5 混合</option></select><select id="lesson" aria-label="日本語課次"><option value="">日本語 1–50 課</option></select></div>
 <p id="stat"></p>
 <div class="row">
-<select id="mode" aria-label="出題方向"><option value="ja">日文 → 中文</option><option value="zh">中文 → 日文</option></select>
-<select id="range" aria-label="抽卡範圍"><option value="all">全部單字</option><option value="weak">只練不熟的</option><option value="mine">我新增的</option></select>
+<select id="mode" aria-label="出題方向"><option value="ja">日文 → 中文</option><option value="zh">中文 → 日文</option><option value="listen">聽力四選一</option><option value="type">打字練習</option><option value="race">60 秒挑戰</option><option value="match">配對消除</option></select>
+<select id="range" aria-label="抽卡範圍"><option value="all">全部單字</option><option value="due">今日複習</option><option value="weak">只練不熟的</option><option value="mine">我新增的</option></select>
 </div>
 <button id="card"></button>
+<div id="typeBox" hidden><input id="answer" lang="ja" autocomplete="off" placeholder="輸入假名" aria-label="輸入假名"><div class="row"><button id="check">對答案</button></div><p id="result" role="status"></p></div>
+<div id="opts" hidden></div>
 <div class="row"><button id="say">聽發音</button><button id="skip">跳過</button></div>
 <div class="row"><button id="no">還不熟</button><button id="yes">記得了</button></div>
+<details><summary>日本語 1–50 課：匯入與匯出</summary>
+<p>一行一個：課次,日文,假名,中文（可從試算表直接貼上四欄）。匯入的單字只存在這個瀏覽器；放在同資料夾的 minna.csv 則每台裝置都讀得到。</p>
+<textarea id="mnnText" lang="ja" placeholder="1,会社員,かいしゃいん,公司職員"></textarea>
+<div class="row"><button id="mnnAdd">匯入單字</button><button id="mnnOut">匯出 CSV</button></div>
+<p id="mnnMsg" role="status"></p>
+</details>
 <details><summary>新增單字</summary>
 <p>一行一個：日文,假名,中文。也可直接貼上試算表的三欄。</p>
 <textarea id="input" lang="ja" placeholder="紅葉,もみじ,楓葉"></textarea>
@@ -56,48 +73,131 @@ const n5=`私,わたし,我|先生,せんせい,老師|学生,がくせい,學�
 const n3=`環境,かんきょう,環境|影響,えいきょう,影響|関係,かんけい,關係|状態,じょうたい,狀態|情報,じょうほう,資訊|技術,ぎじゅつ,技術|政府,せいふ,政府|制度,せいど,制度|目標,もくひょう,目標|結果,けっか,結果|方法,ほうほう,方法|機会,きかい,機會|態度,たいど,態度|性格,せいかく,性格|人口,じんこう,人口|資源,しげん,資源|募集,ぼしゅう,招募|応募,おうぼ,應徵|締め切り,しめきり,截止日期|残業,ざんぎょう,加班|給料,きゅうりょう,薪水|節約,せつやく,節省|渋滞,じゅうたい,塞車|我慢,がまん,忍耐|感謝,かんしゃ,感謝|尊敬,そんけい,尊敬|期待,きたい,期待|想像,そうぞう,想像|確認,かくにん,確認|増加,ぞうか,增加|認める,みとめる,承認|求める,もとめる,尋求|与える,あたえる,給予|防ぐ,ふせぐ,防止|含む,ふくむ,包含|届け出る,とどけでる,申報|諦める,あきらめる,放棄|疑う,うたがう,懷疑|頼る,たよる,依賴|悩む,なやむ,煩惱|詳しい,くわしい,詳細|激しい,はげしい,激烈|懐かしい,なつかしい,懷念|貴重,きちょう,貴重|正確,せいかく,正確`;
 const n2=`需要,じゅよう,需求|供給,きょうきゅう,供給|景気,けいき,景氣|貿易,ぼうえき,貿易|契約,けいやく,契約|見積もり,みつもり,估價|手続き,てつづき,手續|矛盾,むじゅん,矛盾|傾向,けいこう,傾向|格差,かくさ,差距|削減,さくげん,削減|普及,ふきゅう,普及|維持,いじ,維持|改善,かいぜん,改善|把握,はあく,掌握|妥当,だとう,妥當|曖昧,あいまい,含糊|柔軟,じゅうなん,靈活|深刻,しんこく,嚴重|慎重,しんちょう,慎重|促す,うながす,催促、促進|補う,おぎなう,彌補|省く,はぶく,省略|率いる,ひきいる,率領|占める,しめる,佔|陥る,おちいる,陷入|偏る,かたよる,偏頗|滞る,とどこおる,停滯|催す,もよおす,舉辦|培う,つちかう,培養|著しい,いちじるしい,顯著|紛らわしい,まぎらわしい,容易混淆|頼もしい,たのもしい,可靠|速やか,すみやか,迅速|手頃,てごろ,價格合適`;
 const n1=`概念,がいねん,概念|趣旨,しゅし,宗旨|是正,ぜせい,糾正|示唆,しさ,暗示、啟示|懸念,けねん,擔憂|齟齬,そご,分歧|忖度,そんたく,揣測上意|軋轢,あつれき,摩擦、衝突|措置,そち,措施|抜粋,ばっすい,摘錄|斡旋,あっせん,居中介紹|払拭,ふっしょく,消除|覆す,くつがえす,推翻|携わる,たずさわる,從事|赴く,おもむく,前往|唆す,そそのかす,唆使|嘲る,あざける,嘲笑|滞納,たいのう,滯納|顕著,けんちょ,顯著|緻密,ちみつ,細緻|杜撰,ずさん,草率|脆弱,ぜいじゃく,脆弱|寛容,かんよう,寬容|漠然,ばくぜん,籠統|煩わしい,わずらわしい,麻煩|甚だしい,はなはだしい,非常、過分|潔い,いさぎよい,乾脆果斷|拙い,つたない,拙劣|蔑ろ,ないがしろ,輕忽|円滑,えんかつ,順利|促進,そくしん,促進|踏襲,とうしゅう,沿襲|網羅,もうら,網羅|逸脱,いつだつ,偏離|凌駕,りょうが,超越`;
-const levels={n5,n4,n3,n2,n1},parse=t=>t.split("|").map(s=>s.split(","));
-let base=parse(n4);
+const more={n5:`父,ちち,爸爸|母,はは,媽媽|兄,あに,哥哥|姉,あね,姊姊|弟,おとうと,弟弟|妹,いもうと,妹妹|朝,あさ,早上|夜,よる,晚上|週末,しゅうまつ,週末|店,みせ,店|公園,こうえん,公園|図書館,としょかん,圖書館|切符,きっぷ,車票|財布,さいふ,錢包|傘,かさ,傘|靴,くつ,鞋子|服,ふく,衣服|花,はな,花|山,やま,山|海,うみ,海|歩く,あるく,走路|走る,はしる,跑|泳ぐ,およぐ,游泳|遊ぶ,あそぶ,玩|働く,はたらく,工作|休む,やすむ,休息|忙しい,いそがしい,忙碌|楽しい,たのしい,快樂|難しい,むずかしい,困難|便利,べんり,方便`,n4:`運転,うんてん,駕駛|食事,しょくじ,用餐|掃除,そうじ,打掃|洗濯,せんたく,洗衣|買い物,かいもの,購物|旅館,りょかん,日式旅館|神社,じんじゃ,神社|祭り,まつり,祭典|将来,しょうらい,將來|夢,ゆめ,夢想|復習,ふくしゅう,複習|予習,よしゅう,預習|試験,しけん,考試|会話,かいわ,會話|発音,はつおん,發音|文法,ぶんぽう,文法|翻訳,ほんやく,翻譯|輸入,ゆにゅう,進口|輸出,ゆしゅつ,出口|生産,せいさん,生產|泊まる,とまる,住宿|探す,さがす,尋找|落とす,おとす,弄掉|落ちる,おちる,掉落|汚れる,よごれる,弄髒|足りる,たりる,足夠`,n3:`経営,けいえい,經營|販売,はんばい,販售|営業,えいぎょう,營業、業務|会計,かいけい,結帳、會計|支払う,しはらう,支付|責任,せきにん,責任|能力,のうりょく,能力|知識,ちしき,知識|常識,じょうしき,常識|印象,いんしょう,印象|条件,じょうけん,條件|目的,もくてき,目的|手段,しゅだん,手段|対象,たいしょう,對象|現在,げんざい,現在|突然,とつぜん,突然|偶然,ぐうぜん,偶然|当然,とうぜん,理所當然|避ける,さける,避開|支える,ささえる,支撐|増やす,ふやす,使增加|減らす,へらす,使減少|乾く,かわく,乾|冷える,ひえる,變冷`,n2:`企業,きぎょう,企業|株式,かぶしき,股份|為替,かわせ,匯兌|赤字,あかじ,赤字|黒字,くろじ,盈餘|対策,たいさく,對策|分析,ぶんせき,分析|検討,けんとう,研議|提案,ていあん,提案|承認,しょうにん,核准|延期,えんき,延期|中止,ちゅうし,中止|依頼,いらい,委託|納品,のうひん,交貨|在庫,ざいこ,庫存|請求書,せいきゅうしょ,請款單|領収書,りょうしゅうしょ,收據|担う,になう,肩負|覆う,おおう,覆蓋|背く,そむく,違背|鈍い,にぶい,遲鈍|鋭い,するどい,尖銳`,n1:`忖度する,そんたくする,揣摩上意|逼迫,ひっぱく,吃緊|払拭する,ふっしょくする,消除|醸成,じょうせい,醞釀|遵守,じゅんしゅ,遵守|施策,しさく,政策措施|裁量,さいりょう,裁量|更迭,こうてつ,撤換|破綻,はたん,破產、瓦解|収束,しゅうそく,平息|喚起,かんき,喚起|看過,かんか,忽視|凌ぐ,しのぐ,勝過、撐過|賄う,まかなう,籌措供應|培養,ばいよう,培養|煽る,あおる,煽動|阻む,はばむ,阻止|滞る,とどこおる,停滯|夥しい,おびただしい,大量|忌まわしい,いまわしい,可憎`};
+const all5={n5,n4,n3,n2,n1},levels={};
+for(const k in all5)levels[k]=all5[k]+"|"+more[k];
+levels.mix=Object.values(levels).join("|");
+const parse=t=>[...new Map(t.split("|").map(s=>s.split(",")).map(w=>[w[0],w])).values()];
+let base=parse(levels.n4);
 const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let mine=load("n4mine",[]),score=load("n4score",{}),cur=null,back=false;
+let mine=load("n4mine",[]),score=load("n4score",{}),cur=null,back=false,lv="n4",timer=0,wait=0,left=0,hits=0,info="",srs=load("n4srs",{});
+const m=()=>$("mode").value;
+const listening=()=>$("mode").value=="listen";
+function after(days){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+days);return +d}
+const isDue=w=>srs[w[0]]&&srs[w[0]].d<=Date.now();
+function rate(w,v){
+  const old=srs[w[0]];score[w[0]]=v;
+  if(!v)srs[w[0]]={b:0,d:after(0)};
+  else if(!old||old.d<=Date.now()){const b=Math.min((old?old.b:0)+1,4);srs[w[0]]={b,d:after([1,3,7,14][b-1])}}
+  save("n4score",score);save("n4srs",srs);
+}
 function pool(){
-  const r=$("range").value,all=base.concat(mine);
-  return r=="mine"?mine:r=="weak"?all.filter(w=>score[w[0]]===0):all;
+  const r=$("range").value,all=lv[0]=="L"?base:base.concat(mine);
+  return r=="due"?all.filter(isDue):r=="mine"?mine:r=="weak"?all.filter(w=>score[w[0]]===0):all;
 }
 function draw(){
   const card=$("card");card.textContent="";
   card.classList.remove("flip");void card.offsetWidth;card.classList.add("flip");
   const add=(t,c,l)=>{const e=document.createElement("span");e.textContent=t;e.className=c;e.lang=l;card.append(e)};
-  if(!cur)add("這個範圍目前沒有單字","","zh-Hant");
+  if(!cur)add($("range").value=="due"?"今天沒有要複習的單字":lv[0]=="L"?"這幾課還沒有單字，請在下方匯入":"這個範圍目前沒有單字","","zh-Hant");
+  else if(m()=="match")add(info||"點一個日文，再點對應的中文","","zh-Hant");
+  else if(m()=="race"&&(!timer||!back)){add(info||(timer?cur[0]:"限時作答，看日文選中文"),timer?"big":"","ja");if(timer)add(`剩 ${left} 秒，答對 ${hits}`,"","zh-Hant")}
+  else if(m()=="type"&&!back){add(cur[0],"big","ja");add(cur[2],"","zh-Hant")}
+  else if(listening()&&!back){add("🔊","big","zh-Hant");add("點一下重播，再選意思","","zh-Hant")}
   else{
     const zh=$("mode").value=="zh";
     if(!back){add(cur[zh?2:0],"big",zh?"zh-Hant":"ja");add("點一下翻面","","zh-Hant")}
     else{add(cur[0],"big","ja");add(cur[1],"kana","ja");add(cur[2],"","zh-Hant")}
   }
   const v=base.concat(mine).map(w=>score[w[0]]);
-  $("stat").textContent=`共 ${base.length+mine.length} 字，記得 ${v.filter(x=>x).length}，不熟 ${v.filter(x=>x===0).length}`;
+  $("stat").textContent=`共 ${base.length+mine.length} 字，待複習 ${base.concat(mine).filter(isDue).length}，記得 ${v.filter(x=>x).length}，不熟 ${v.filter(x=>x===0).length}`;
 }
 function next(){
   let p=pool();if(p.length>1)p=p.filter(w=>w!==cur);
   const weight=w=>score[w[0]]===0?4:score[w[0]]?.3:1;
   let n=Math.random()*p.reduce((s,w)=>s+weight(w),0);
   cur=p.find(w=>(n-=weight(w))<0)||null;back=false;draw();
+  choices();
 }
-function mark(v){if(cur){score[cur[0]]=v;save("n4score",score);next()}}
-$("card").onclick=()=>{if(cur){back=!back;draw()}};
-$("skip").onclick=next;
+function mark(v){if(cur){rate(cur,v);next()}}
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+function choices(){
+  const box=$("opts"),md=m();box.replaceChildren();
+  box.className=md=="match"?"two":"";
+  box.hidden=!(listening()||md=="race"||md=="match")||!cur;
+  $("typeBox").hidden=md!="type"||!cur;
+  $("answer").value="";$("result").textContent="";
+  $("yes").parentElement.hidden=md!="ja"&&md!="zh";
+  $("say").hidden=md=="match"||md=="race";
+  $("skip").hidden=md=="race";
+  $("skip").textContent=md=="match"?"換一組":md=="ja"||md=="zh"?"跳過":"下一題";
+  if(box.hidden)return;
+  if(md=="match")return match(box);
+  if(md=="race"&&!timer){box.append(btn("開始 60 秒",start));return}
+  const others=shuffle(base.concat(mine,parse(levels.n5)).filter(w=>w[1]!==cur[1]&&w[2]!==cur[2]));
+  const texts=[...new Set(others.map(w=>w[2]))].slice(0,3);
+  shuffle([cur[2],...texts]).forEach(t=>{
+    const b=btn(t,()=>{
+      if(back)return;
+      back=true;const ok=t===cur[2];rate(cur,ok?1:0);
+      for(const o of box.children)if(o.textContent===cur[2])o.className="ok";
+      if(!ok)b.className="ng";
+      if(md=="race"){if(ok)hits++;wait=setTimeout(next,600)}
+      draw();
+    });
+    box.append(b);
+  });
+  if(listening())speak();
+}
+function btn(t,f){const b=document.createElement("button");b.textContent=t;b.onclick=f;return b}
+function stop(){clearInterval(timer);clearTimeout(wait);timer=0;info=""}
+function start(){
+  hits=0;left=60;info="";
+  timer=setInterval(()=>{
+    if(--left>0)return draw();
+    stop();const k="n4best-"+lv,best=Math.max(hits,load(k,0));save(k,best);
+    info=`時間到！答對 ${hits} 題，最高紀錄 ${best} 題`;back=false;draw();choices();
+  },1000);
+  next();
+}
+function match(box){
+  const seen=new Set(),set=shuffle(pool()).filter(w=>!seen.has(w[2])&&seen.add(w[2])).slice(0,5);
+  let pick=null,done=0;const t0=Date.now();
+  const col=i=>shuffle(set).map(w=>{const b=btn(w[i],()=>{
+    if(!pick||pick.i==i){if(pick)pick.b.className="";pick={w,i,b};b.className="sel";return}
+    if(pick.w===w){b.disabled=pick.b.disabled=true;b.className=pick.b.className="ok";
+      if(++done==set.length){info=`完成！用時 ${Math.round((Date.now()-t0)/1000)} 秒`;draw()}}
+    else pick.b.className="";
+    pick=null;
+  });return b});
+  const a=col(0),c=col(2);a.forEach((b,i)=>box.append(b,c[i]));
+}
+function check(){
+  if(!cur||back)return;
+  const kata=t=>t.trim().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+  if(!kata($("answer").value))return;
+  const ok=kata($("answer").value)===kata(cur[1]);
+  rate(cur,ok?1:0);back=true;draw();
+  $("result").textContent=ok?"答對了！":"答錯了，正確讀音是 "+cur[1];
+}
+$("check").onclick=check;
+$("answer").onkeydown=e=>{if(e.key=="Enter"&&!e.isComposing)check()};
+$("card").onclick=()=>{if(!cur||m()=="match"||m()=="race"||(m()=="type"&&!back))return;if(listening())speak();else{back=!back;draw()}};
+$("skip").onclick=()=>{info="";next()};
+const reset=()=>{stop();next()};
 $("yes").onclick=()=>mark(1);
 $("no").onclick=()=>mark(0);
-$("mode").onchange=$("range").onchange=next;
-$("level").onchange=()=>{base=parse(levels[$("level").value]);save("n4level",$("level").value);next()};
-const saved=load("n4level","n4");if(levels[saved]){$("level").value=saved;base=parse(levels[saved])}
-$("say").onclick=()=>{
+$("mode").onchange=$("range").onchange=reset;
+$("level").onchange=()=>{pick($("level").value||"n4");setBase();save("n4level",lv);reset()};
+
+function speak(){
   if(!cur||!window.speechSynthesis)return;
   const u=new SpeechSynthesisUtterance(cur[1]);u.lang="ja-JP";u.rate=.85;
   speechSynthesis.cancel();speechSynthesis.speak(u);
-};
+}
+$("say").onclick=speak;
 $("add").onclick=()=>{
   const rows=$("input").value.split("\n").map(l=>l.split(/[,，\t]/).map(x=>x.trim())).filter(a=>a.length>2&&a[0]&&a[1]&&a[2]);
   if(!rows.length){$("msg").textContent="沒有讀到單字，請用「日文,假名,中文」的格式。";return}
@@ -111,7 +211,39 @@ $("clear").onclick=()=>{
   if(!armed){armed=true;$("clear").textContent="再按一次確認刪除";return}
   mine=[];save("n4mine",mine);armed=false;$("clear").textContent="刪除我新增的";next();
 };
+$("lesson").onchange=()=>{pick($("lesson").value||"n4");setBase();save("n4level",lv);reset()};
+$("mnnOut").onclick=()=>{
+  const rows=[...new Map(fileRows.concat(own).map(r=>[r[0]+r[1],r])).values()].sort((a,b)=>a[0]-b[0]);
+  if(!rows.length){$("mnnMsg").textContent="目前沒有可匯出的課次單字。";return}
+  const csv="\ufeff# 課次,日文,假名,中文\n"+rows.map(r=>r.map(x=>String(x).replace(/[,，]/g,"、")).join(",")).join("\n")+"\n";
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="minna.csv";
+  document.body.append(a);a.click();a.remove();$("mnnMsg").textContent=`已匯出 ${rows.length} 個單字`;
+};
+let fileRows=[],own=load("n4mnn",[]);
+const parseRows=t=>t.split("\n").filter(l=>!l.startsWith("#")).map(l=>l.split(/[,，\t]/).map(x=>x.trim())).filter(a=>a.length>3&&a[1]&&a[2]&&a[3]).map(a=>[parseInt(a[0].replace(/\D/g,"")),a[1],a[2],a.slice(3).join("、")]).filter(a=>a[0]>=1&&a[0]<=50);
+function setBase(){
+  const v=lv;
+  if(v[0]!="L"){base=parse(levels[v]);return}
+  const [a,b]=v.slice(1).split("-").map(Number);
+  base=[...new Map(fileRows.concat(own).filter(r=>r[0]>=a&&r[0]<=b).map(r=>[r[1],r.slice(1)])).values()];
+}
+const spans=[[1,10],[11,20],[21,30],[31,40],[41,50],[1,50]];
+[...spans,...Array.from({length:50},(_,i)=>[i+1,i+1])].forEach(([a,b])=>{
+  const o=document.createElement("option");o.value=`L${a}-${b}`;
+  o.textContent=a==b?`日本語 第${a}課`:`日本語 第${a}–${b}課（混合）`;$("lesson").append(o);
+});
+function pick(v){lv=v;const les=v[0]=="L";$("level").value=les?"":v;$("lesson").value=les?v:""}
+const saved=load("n4level","n4");
+if(levels[saved]||String(saved)[0]=="L")pick(saved);else pick("n4");
+setBase();
+$("mnnAdd").onclick=()=>{
+  const rows=parseRows($("mnnText").value);
+  if(!rows.length){$("mnnMsg").textContent="沒有讀到單字，請用「課次,日文,假名,中文」的格式。";return}
+  own=[...new Map(own.concat(rows).map(r=>[r[0]+r[1],r])).values()];
+  save("n4mnn",own);$("mnnText").value="";$("mnnMsg").textContent=`已匯入 ${rows.length} 個單字`;setBase();reset();
+};
 next();
+if(window.fetch)fetch("minna.csv",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{fileRows=parseRows(t);if(lv[0]=="L"){setBase();reset()}}).catch(()=>{});
 </script>
 </body>
 </html>
