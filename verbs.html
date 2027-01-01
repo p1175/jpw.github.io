@@ -27,11 +27,13 @@ nav a{flex:1;text-align:center;text-decoration:none;color:var(--ink);background:
 nav a[aria-current]{border:2px solid var(--red);font-weight:700}
 details{margin-top:1rem}
 [hidden]{display:none!important}
+h1{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+.ver{font-size:.65rem;font-weight:400;color:var(--mute);white-space:nowrap}
 </style>
 </head>
 <body>
 <main>
-<h1>NoZoMi 動詞變化練習</h1>
+<h1>NoZoMi 動詞變化練習<span class="ver">版次 270101_1926</span></h1>
 <nav><a href="index.html">單字</a><a href="numbers.html">數字</a><a href="verbs.html" aria-current="page">動詞</a></nav>
 <div class="row"><select id="view" aria-label="練習方式"><option value="card">隨機卡片</option><option value="quiz">四選一</option><option value="table">變化表</option></select><select id="group" aria-label="活用分類"></select></div>
 <div class="row"><select id="type" aria-label="動詞類型"><option value="">全部動詞</option><option>五段</option><option>一段</option><option>不規則</option></select><select id="verb" aria-label="選擇動詞"></select><select id="kana" aria-label="列表顯示方式"><option value="hide">按鈕揭示</option><option value="show">直接顯示</option></select></div>
